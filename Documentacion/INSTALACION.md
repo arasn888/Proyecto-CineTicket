@@ -12,8 +12,8 @@
 ## 2. Clonar el repositorio
 
 ```bash
-git clone <url-del-repositorio>
-cd "Proyecto CineTicket"
+git clone https://github.com/arasn888/Proyecto-CineTicket.git
+cd Proyecto-CineTicket
 ```
 
 ## 3. Configurar la cadena de conexión
@@ -76,21 +76,33 @@ defecto. Para crear el primer administrador:
 3. Vuelve a iniciar sesión: ahora tendrás acceso al panel de administración
    (gestión de películas, salas, funciones, usuarios y reportes).
 
-## 8. Despliegue en la nube (Azure)
+## 8. Integración continua y despliegue
 
 El repositorio incluye un workflow de GitHub Actions
-(`.github/workflows/main_cineticket.yml`) que automáticamente:
-1. Compila el proyecto.
-2. Ejecuta `dotnet test` (si alguna prueba falla, el despliegue se detiene).
-3. Publica y despliega a **Azure Web App**.
+(`.github/workflows/main_cineticket.yml`) que en cada `push` a `main`:
+1. Compila el proyecto con .NET 10.
+2. Ejecuta `dotnet test` (si alguna prueba falla, el pipeline se detiene).
+3. Publica la aplicación y la guarda como artefacto (`cineticket-publicado`).
 
-Para que funcione en tu propia cuenta de Azure, deberás configurar el
-secreto de publicación (`AZUREAPPSERVICE_PUBLISHPROFILE`) en la
-configuración de GitHub Actions del repositorio.
+El despliegue se realiza subiendo el contenido publicado al servicio de
+hosting elegido (por ejemplo, Somee):
+
+```bash
+dotnet publish CineTicket.Web/CineTicket.Web.csproj -c Release -o ./publish
+```
+
+La cadena de conexión real **no** se guarda en el repositorio. Créala en
+`CineTicket.Web/appsettings.Production.json` (archivo ignorado por Git) antes
+de publicar, o configúrala como variable de entorno
+`ConnectionStrings__CineTicketConnection` en el hosting.
+
+Los procedimientos almacenados que usa el sistema se crean automáticamente
+con la migración `CreateStoredProcedures`. Si necesitas crearlos a mano, el
+script está en `Documentacion/BaseDatos/procedimientos_almacenados.sql`.
 
 ## 9. Variables/servicios opcionales
 
 - **Reportes exportables**: no requieren configuración adicional (ClosedXML
   y QuestPDF funcionan sin credenciales externas).
-- **Asistente virtual**: funciona 100% en el navegador (JavaScript), no
-  requiere API keys.
+- **Asistente virtual**: responde con reglas propias y consulta la base de datos
+  (cartelera, horarios y precios); no requiere API keys.

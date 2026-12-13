@@ -1,5 +1,8 @@
-﻿bin/
+bin/
 obj/
 .vs/
 *.user
+TestResults/
+publish/
 appsettings.Development.json
+appsettings.Production.json
