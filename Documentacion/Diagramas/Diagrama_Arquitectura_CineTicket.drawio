@@ -1,0 +1,62 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Arquitectura CineTicket">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1020" pageHeight="640" math="0" shadow="0">
+      <root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="capa_pres" value="CAPA DE PRESENTACIÓN
+(Views Razor .cshtml + Bootstrap + JS/AJAX)
+Home, Cartelera, Carrito, MisCompras, Admin..." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=center;verticalAlign=middle;fontSize=11;spacing=6;" vertex="1" parent="1">
+  <mxGeometry x="40" y="40" width="760" height="90" as="geometry" />
+</mxCell>
+<mxCell id="capa_app" value="CAPA DE APLICACIÓN
+(Controllers ASP.NET Core MVC)
+AccountController, CarritoController, FuncionesController,
+ReportesController (exporta Excel/PDF), UsuariosController..." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=11;spacing=6;" vertex="1" parent="1">
+  <mxGeometry x="40" y="160" width="760" height="100" as="geometry" />
+</mxCell>
+<mxCell id="capa_dom" value="CAPA DE DOMINIO / SERVICIOS
+Helpers (DisponibilidadHelper, SessionExtensions)
+Services (LimpiezaComprasPendientesService - BackgroundService)
+Modelos (Usuario, Pelicula, Funcion, Venta, DetalleVenta...)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;align=center;verticalAlign=middle;fontSize=11;spacing=6;" vertex="1" parent="1">
+  <mxGeometry x="40" y="290" width="760" height="100" as="geometry" />
+</mxCell>
+<mxCell id="capa_datos" value="CAPA DE DATOS
+Entity Framework Core 9 (CineTicketContext)
+Migraciones + índice único (integridad transaccional)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=center;verticalAlign=middle;fontSize=11;spacing=6;" vertex="1" parent="1">
+  <mxGeometry x="40" y="420" width="760" height="80" as="geometry" />
+</mxCell>
+<mxCell id="arr_0" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="capa_pres" target="capa_app">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="arr_1" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="capa_app" target="capa_dom">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="arr_2" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="capa_dom" target="capa_datos">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="sqlserver" value="SQL Server
+(CineTicketDB)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;boundedLbl=1;backgroundOutline=1;size=15;fontSize=11;" vertex="1" parent="1">
+  <mxGeometry x="860" y="420" width="120" height="80" as="geometry" />
+</mxCell>
+<mxCell id="arr_db" style="endArrow=block;html=1;" edge="1" parent="1" source="capa_datos" target="sqlserver">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="azure" value="Azure Web App
+(Hosting en la nube - CineTicket)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;dashed=1;" vertex="1" parent="1">
+  <mxGeometry x="40" y="540" width="360" height="60" as="geometry" />
+</mxCell>
+<mxCell id="ghactions" value="GitHub Actions
+(CI/CD: build + dotnet test + deploy)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;dashed=1;" vertex="1" parent="1">
+  <mxGeometry x="440" y="540" width="360" height="60" as="geometry" />
+</mxCell>
+<mxCell id="arr_deploy" style="endArrow=block;html=1;dashed=1;" edge="1" parent="1" source="ghactions" target="azure">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="arr_hosts" style="endArrow=block;html=1;dashed=1;" edge="1" parent="1" source="azure" target="capa_pres">
+  <mxGeometry relative="1" as="geometry" />
+</mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

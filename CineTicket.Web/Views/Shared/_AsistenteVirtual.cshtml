@@ -1,0 +1,137 @@
+@* 
+    Asistente Virtual de CineTicket.
+    Nota de diseño: el Anexo 4 sugiere el uso de IBM Watson Assistant. Este
+    proyecto no cuenta con credenciales de IBM Cloud, por lo que se optó por
+    una alternativa funcionalmente equivalente: un asistente conversacional
+    que corre en el propio backend (AsistenteController), combina un motor
+    de coincidencia de palabras clave tolerante a acentos/mayúsculas con
+    consultas EN VIVO a la base de datos (cartelera, horarios por película,
+    rango de precios), y responde en tiempo real vía AJAX. No requiere
+    ningún servicio externo de pago. Queda documentado como punto de mejora
+    futura migrar este motor a IBM Watson Assistant u otro NLU en producción.
+*@
+<div id="asistenteVirtual">
+    <button id="avToggle" type="button" aria-label="Abrir asistente virtual">
+        💬
+    </button>
+
+    <div id="avPanel" class="d-none">
+        <div id="avHeader">
+            <span>🎬 Asistente CineTicket</span>
+            <button type="button" id="avCerrar" aria-label="Cerrar">&times;</button>
+        </div>
+        <div id="avMensajes"></div>
+        <div id="avSugerencias">
+            <button type="button" class="av-chip" data-q="Cartelera de hoy">🎬 Cartelera</button>
+            <button type="button" class="av-chip" data-q="¿Cómo compro una entrada?">¿Cómo compro?</button>
+            <button type="button" class="av-chip" data-q="¿Cómo cancelo mi compra?">Cancelar compra</button>
+            <button type="button" class="av-chip" data-q="¿Cuánto cuesta la entrada?">Precios</button>
+        </div>
+        <form id="avForm">
+            <input type="text" id="avInput" placeholder="Escribe tu pregunta..." autocomplete="off" />
+            <button type="submit">➤</button>
+        </form>
+    </div>
+</div>
+
+<style>
+    #asistenteVirtual { position: fixed; right: 20px; bottom: 20px; z-index: 1080; font-family: inherit; }
+    #avToggle {
+        width: 56px; height: 56px; border-radius: 50%; border: none;
+        background: var(--bs-primary, #e50914); color: #fff; font-size: 1.4rem;
+        box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer;
+    }
+    #avPanel {
+        position: absolute; right: 0; bottom: 68px; width: 320px; max-width: 90vw;
+        background: #1c1c1c; color: #f1f1f1; border-radius: 12px; overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,.45); display: flex; flex-direction: column;
+        max-height: 460px;
+    }
+    #avHeader {
+        background: var(--bs-primary, #e50914); padding: .6rem .9rem; display: flex;
+        justify-content: space-between; align-items: center; font-weight: 600;
+    }
+    #avHeader button { background: none; border: none; color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+    #avMensajes { padding: .75rem; overflow-y: auto; flex: 1; min-height: 160px; }
+    .av-msg { margin-bottom: .6rem; font-size: .88rem; line-height: 1.35; }
+    .av-msg.bot { color: #f1f1f1; }
+    .av-msg.user { color: #ffb3b8; text-align: right; }
+    .av-msg .burbuja { display: inline-block; padding: .45rem .7rem; border-radius: 10px; background: #2a2a2a; }
+    .av-msg.user .burbuja { background: var(--bs-primary, #e50914); color: #fff; }
+    .av-msg.bot.escribiendo .burbuja { opacity: .6; font-style: italic; }
+    #avSugerencias { padding: 0 .75rem .5rem; display: flex; flex-wrap: wrap; gap: .35rem; }
+    .av-chip {
+        font-size: .72rem; background: #2a2a2a; color: #ddd; border: 1px solid #3a3a3a;
+        border-radius: 999px; padding: .25rem .6rem; cursor: pointer;
+    }
+    .av-chip:hover { background: #3a3a3a; }
+    #avForm { display: flex; border-top: 1px solid #2a2a2a; }
+    #avInput { flex: 1; border: none; background: #141414; color: #fff; padding: .6rem .7rem; font-size: .85rem; }
+    #avInput:focus { outline: none; }
+    #avForm button { border: none; background: var(--bs-primary, #e50914); color: #fff; padding: 0 .9rem; cursor: pointer; }
+</style>
+
+<script>
+(function () {
+    function agregarMensaje(html, tipo, idExtra) {
+        const contenedor = document.getElementById('avMensajes');
+        const div = document.createElement('div');
+        div.className = 'av-msg ' + tipo;
+        if (idExtra) div.id = idExtra;
+        div.innerHTML = '<span class="burbuja">' + html + '</span>';
+        contenedor.appendChild(div);
+        contenedor.scrollTop = contenedor.scrollHeight;
+        return div;
+    }
+
+    async function preguntar(texto) {
+        if (!texto.trim()) return;
+        agregarMensaje(texto.replace(/</g, '&lt;'), 'user');
+
+        const indicador = agregarMensaje('escribiendo…', 'bot escribiendo', 'avEscribiendo');
+
+        try {
+            const res = await fetch('/Asistente/Preguntar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ texto: texto })
+            });
+            const data = await res.json();
+            indicador.remove();
+            agregarMensaje(data.respuesta, 'bot');
+        } catch (err) {
+            indicador.remove();
+            agregarMensaje('Tuve un problema para responder 😅. Intenta de nuevo en un momento.', 'bot');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const toggle = document.getElementById('avToggle');
+        const panel = document.getElementById('avPanel');
+        const cerrar = document.getElementById('avCerrar');
+        const form = document.getElementById('avForm');
+        const input = document.getElementById('avInput');
+
+        let abiertoUnaVez = false;
+        toggle.addEventListener('click', function () {
+            panel.classList.toggle('d-none');
+            if (!abiertoUnaVez && !panel.classList.contains('d-none')) {
+                agregarMensaje('¡Hola! 👋 Soy el asistente virtual de CineTicket. Pregúntame por la cartelera, horarios, precios o cómo comprar.', 'bot');
+                abiertoUnaVez = true;
+            }
+        });
+        cerrar.addEventListener('click', () => panel.classList.add('d-none'));
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const texto = input.value;
+            input.value = '';
+            preguntar(texto);
+        });
+
+        document.querySelectorAll('.av-chip').forEach(chip => {
+            chip.addEventListener('click', () => preguntar(chip.dataset.q));
+        });
+    });
+})();
+</script>
